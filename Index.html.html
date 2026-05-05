@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>متعقب الحسنات - Hasanat Tracker 🌙</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #d4a843;
+    --gold-light: #f0c866;
+    --gold-glow: rgba(212,168,67,0.35);
+    --emerald: #1a9b6c;
+    --emerald-light: #22c98c;
+    --bg-deep: #0d1f2d;
+    --bg-mid: #122534;
+    --bg-card: #1a3348;
+    --bg-card2: #1e3c55;
+    --text-white: #f0ece0;
+    --text-muted: #8ba8bc;
+    --accent-red: #e05c5c;
+    --radius: 20px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg-deep); font-family: 'Amiri', 'Poppins', sans-serif; color: var(--text-white); }
+  
+  body.rtl { direction: rtl; }
+  body.ltr { direction: ltr; font-family: 'Poppins', 'Amiri', sans-serif; }
+  
+  #app {
+    width: 100%; max-width: 420px; height: 100dvh;
+    margin: 0 auto; position: relative; overflow: hidden;
+    background: var(--bg-deep);
+  }
+  
+  .stars { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .star { position: absolute; border-radius: 50%; background: white; animation: twinkle var(--d, 3s) ease-in-out infinite; }
+  @keyframes twinkle { 0%,100%{opacity:0.2} 50%{opacity:1} }
+  
+  .screen {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; padding: 0; z-index: 1;
+    opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+  }
+  .screen.active { opacity: 1; pointer-events: all; }
+  
+  .topbar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px 10px; background: rgba(13,31,45,0.85);
+    backdrop-filter: blur(12px); border-bottom: 1px solid rgba(212,168,67,0.15);
+    z-index: 10; flex-shrink: 0;
+  }
+  .lang-toggle {
+    background: rgba(212,168,67,0.15);
+    border: 1px solid var(--gold);
+    border-radius: 50px;
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-toggle:hover { background: rgba(212,168,67,0.3); }
+  .topbar-title { font-size: 15px; font-weight: 600; color: var(--gold-light); letter-spacing: 0.5px; }
+  .topbar-icon { font-size: 22px; cursor: pointer; opacity: 0.8; transition: opacity 0.2s; }
+  
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; border-radius: 50px; cursor: pointer; font-weight: 600;
+    font-size: 15px; transition: all 0.2s; letter-spacing: 0.3px;
+    -webkit-user-select: none; user-select: none;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #b8892e);
+    color: #0d1f2d; padding: 14px 28px; box-shadow: 0 4px 20px var(--gold-glow);
+  }
+  .btn-emerald {
+    background: linear-gradient(135deg, var(--emerald), #127a54);
+    color: white; padding: 14px 28px; box-shadow: 0 4px 18px rgba(26,155,108,0.35);
+  }
+  .btn-ghost {
+    background: rgba(255,255,255,0.08); border: 1.5px solid rgba(212,168,67,0.3);
+    color: var(--text-white); padding: 12px 22px;
+  }
+  .btn-danger { background: rgba(224,92,92,0.15); border: 1.5px solid rgba(224,92,92,0.4); color: #e05c5c; padding: 10px 20px; }
+  .btn-full { width: 100%; }
+  
+  .scroll-content { flex: 1; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .scroll-content::-webkit-scrollbar { display: none; }
+  .pad { padding: 0 18px 30px; }
+  
+  #screen-ready { justify-content: space-between; }
+  .ready-hero { width: 100%; text-align: center; padding: 40px 24px 20px; background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(212,168,67,0.12) 0%, transparent 70%); }
+  .crescent { font-size: 72px; animation: float 4s ease-in-out infinite; display: block; margin-bottom: 10px; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .app-name { font-family: 'Amiri', serif; font-size: 38px; font-weight: 700; color: var(--gold-light); line-height: 1.1; margin-bottom: 6px; text-shadow: 0 0 30px var(--gold-glow); }
+  .app-subtitle { font-size: 13px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; }
+  .ready-deed-preview { margin: 0 18px; background: linear-gradient(135deg, var(--bg-card), var(--bg-card2)); border: 1px solid rgba(212,168,67,0.2); border-radius: var(--radius); padding: 22px 20px; text-align: center; box-shadow: var(--shadow); }
+  .preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold); margin-bottom: 12px; }
+  .preview-deed-text { font-size: 18px; font-weight: 600; color: var(--text-white); line-height: 1.4; }
+  .preview-score-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(212,168,67,0.12); border: 1px solid rgba(212,168,67,0.25); border-radius: 50px; padding: 5px 14px; font-size: 13px; color: var(--gold-light); font-weight: 600; margin-top: 12px; }
+  .ready-actions { width: 100%; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .ready-row { display: flex; gap: 10px; }
+  .ready-row .btn { flex: 1; }
+  
+  #screen-action .deed-card { margin: 16px 18px 0; background: linear-gradient(160deg, var(--bg-card2), var(--bg-card)); border: 1px solid rgba(212,168,67,0.25); border-radius: var(--radius); padding: 28px 22px; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+  .deed-number { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold); margin-bottom: 14px; }
+  .deed-text { font-size: 22px; font-weight: 700; color: var(--text-white); line-height: 1.35; margin-bottom: 18px; min-height: 60px; }
+  .deed-score-row { display: flex; align-items: center; gap: 12px; }
+  .score-pill { display: flex; align-items: center; gap: 6px; background: linear-gradient(135deg, rgba(212,168,67,0.2), rgba(212,168,67,0.08)); border: 1px solid rgba(212,168,67,0.3); border-radius: 50px; padding: 8px 16px; font-size: 15px; font-weight: 700; color: var(--gold-light); }
+  .score-category { font-size: 12px; color: var(--text-muted); }
+  .motivational-line { margin: 12px 18px 0; background: rgba(26,155,108,0.1); border: 1px solid rgba(26,155,108,0.25); border-radius: 12px; padding: 10px 16px; text-align: center; font-size: 13px; color: var(--emerald-light); font-style: italic; display: none; }
+  .motivational-line.show { display: block; }
+  .action-buttons { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .action-row { display: flex; gap: 10px; }
+  .action-row .btn { flex: 1; }
+  
+  #screen-congrats { background: radial-gradient(ellipse at 50% 30%, rgba(26,155,108,0.15), transparent 60%); }
+  .congrats-content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 20px 24px; text-align:center; }
+  .congrats-icon { font-size: 80px; animation: pop 0.5s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+  @keyframes pop { 0%{transform:scale(0)} 60%{transform:scale(1.2)} 100%{transform:scale(1)} }
+  .congrats-title { font-family:'Amiri',serif; font-size:34px; color:var(--gold-light); margin-top:16px; text-shadow:0 0 20px var(--gold-glow); }
+  .congrats-subtitle { font-size:14px; color:var(--text-muted); margin-top:6px; line-height:1.5; }
+  .congrats-deed-name { font-size:16px; font-weight:600; color:var(--text-white); margin-top:14px; padding:12px 20px; background:rgba(255,255,255,0.05); border-radius:12px; }
+  .congrats-points { font-size:40px; font-weight:700; color:var(--gold-light); margin-top:16px; }
+  .congrats-points-label { font-size:12px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; }
+  .particles { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .particle { position:absolute; font-size:20px; animation:fall var(--dur,3s) linear infinite; top:-30px; opacity:0.8; }
+  @keyframes fall { 0%{transform:translateY(-30px) rotate(0deg);opacity:1} 100%{transform:translateY(100dvh) rotate(360deg);opacity:0} }
+  .congrats-actions { width:100%; padding:0 18px 30px; display:flex; flex-direction:column; gap:10px; }
+  .congrats-row { display:flex; gap:10px; }
+  .congrats-row .btn { flex:1; }
+  
+  #screen-goodjob { background: radial-gradient(ellipse at 50% 30%, rgba(212,168,67,0.12), transparent 60%); }
+  .goodjob-content { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px 24px; text-align:center; }
+  .goodjob-icon { font-size:72px; }
+  .goodjob-title { font-family:'Amiri',serif; font-size:32px; color:var(--gold-light); margin-top:14px; }
+  .goodjob-subtitle { font-size:14px; color:var(--text-muted); margin-top:8px; line-height:1.6; max-width:280px; }
+  .today-summary { margin: 16px 18px 0; background:var(--bg-card); border:1px solid rgba(212,168,67,0.2); border-radius:var(--radius); padding:16px 18px; width:calc(100% - 36px); }
+  .today-summary h4 { font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--gold); margin-bottom:10px; }
+  .summary-stat { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .goodjob-actions { width:100%; padding:16px 18px 30px; display:flex; flex-direction:column; gap:10px; }
+  .goodjob-row { display:flex; gap:10px; }
+  .goodjob-row .btn { flex:1; }
+  
+  #screen-data .data-header { width:100%; padding:20px 18px 14px; background:linear-gradient(180deg,rgba(13,31,45,0.9),transparent); text-align:center; }
+  .data-title { font-family:'Amiri',serif; font-size:26px; color:var(--gold-light); }
+  .data-section { margin:0 18px 18px; }
+  .data-section-title { font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--gold); margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid rgba(212,168,67,0.2); }
+  .today-card { background:linear-gradient(135deg,var(--bg-card2),var(--bg-card)); border:1px solid rgba(212,168,67,0.25); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); }
+  .today-stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-box { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:14px; text-align:center; }
+  .stat-box-val { font-size:26px; font-weight:700; color:var(--gold-light); }
+  .stat-box-label { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .deed-log { display:flex; flex-direction:column; gap:8px; }
+  .log-item { display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid rgba(255,255,255,0.05); border-radius:12px; padding:10px 14px; }
+  .log-item-deed { font-size:13px; color:var(--text-white); flex:1; padding-right:10px; line-height:1.3; }
+  .log-item-meta { text-align:right; flex-shrink:0; }
+  .log-item-score { font-size:14px; font-weight:700; color:var(--gold-light); }
+  .empty-state { text-align:center; padding:30px 20px; color:var(--text-muted); font-size:14px; }
+  .monthly-table { width:100%; border-collapse:collapse; }
+  .monthly-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); padding:8px 10px; border-bottom:1px solid rgba(212,168,67,0.15); }
+  .monthly-table td { font-size:13px; color:var(--text-white); padding:10px; border-bottom:1px solid rgba(255,255,255,0.04); }
+  .month-points { font-weight:700; color:var(--gold-light); }
+  .data-actions { width:100%; padding:10px 18px 30px; display:flex; flex-direction:column; gap:10px; }
+  .data-row { display:flex; gap:10px; }
+  .data-row .btn { flex:1; }
+  
+  #screen-achievements .ach-header { width:100%; padding:20px 18px 14px; text-align:center; }
+  .ach-title { font-family:'Amiri',serif; font-size:26px; color:var(--gold-light); }
+  .ach-grid { display:flex; flex-direction:column; gap:10px; }
+  .badge-item { display:flex; align-items:center; gap:14px; background:var(--bg-card); border:1px solid rgba(255,255,255,0.07); border-radius:16px; padding:14px 16px; transition:all 0.3s; }
+  .badge-item.unlocked { border-color:rgba(212,168,67,0.3); background:linear-gradient(135deg,var(--bg-card2),var(--bg-card)); }
+  .badge-icon { font-size:32px; filter:grayscale(1) opacity(0.4); transition:all 0.3s; }
+  .badge-item.unlocked .badge-icon { filter:none; }
+  .badge-info { flex:1; }
+  .badge-name { font-size:14px; font-weight:600; color:var(--text-muted); }
+  .badge-item.unlocked .badge-name { color:var(--text-white); }
+  .badge-desc { font-size:12px; color:var(--text-muted); margin-top:2px; }
+  .badge-status { font-size:11px; text-align:right; color:var(--text-muted); }
+  .badge-item.unlocked .badge-status { color:var(--gold); font-weight:600; }
+  .ach-actions { width:100%; padding:10px 18px 30px; display:flex; gap:10px; }
+  .ach-actions .btn { flex:1; }
+  
+  .nav-hint { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); font-size:11px; color:rgba(255,255,255,0.2); letter-spacing:1px; text-transform:uppercase; z-index:5; pointer-events:none; }
+  .fade-in { animation:fadeIn 0.4s ease forwards; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  
+  #toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--bg-card2); border:1px solid rgba(212,168,67,0.3); border-radius:50px; padding:10px 20px; font-size:13px; color:var(--text-white); opacity:0; transition:all 0.3s; z-index:999; white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,0.5); }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100; display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal-box { width:100%; max-width:420px; background:var(--bg-mid); border-radius:24px 24px 0 0; padding:24px 22px 36px; transform:translateY(100%); transition:transform 0.35s cubic-bezier(0.32,0.72,0,1); }
+  .modal-overlay.open .modal-box { transform:translateY(0); }
+  .modal-handle { width:40px;height:4px;background:rgba(255,255,255,0.2);border-radius:4px;margin:0 auto 18px; }
+  .modal-title { font-size:18px; font-weight:700; color:var(--text-white); margin-bottom:6px; }
+  .modal-subtitle { font-size:13px; color:var(--text-muted); margin-bottom:20px; }
+  .progress-bar-wrap { background:rgba(255,255,255,0.07); border-radius:50px; height:8px; margin-top:4px; overflow:hidden; }
+  .progress-bar-fill { height:100%; border-radius:50px; background:linear-gradient(90deg,var(--gold),var(--emerald)); transition:width 0.8s ease; }
+</style>
+</head>
+<body class="rtl">
+<div id="app">
+  <div class="stars" id="stars"></div>
+  <div id="toast"></div>
+
+  <!-- SCREEN 1: READY -->
+  <div class="screen active" id="screen-ready">
+    <div class="ready-hero">
+      <span class="crescent">🌙</span>
+      <div class="app-name">متعقب الحسنات<br><span style="font-size:20px">Hasanat Tracker</span></div>
+      <div class="app-subtitle" data-key="subtitle">تتبع أعمالك الخيرية يومياً</div>
+    </div>
+    <div class="ready-deed-preview" id="ready-preview">
+      <div class="preview-label" data-key="todaySuggestion">✨ اقتراح اليوم</div>
+      <div class="preview-deed-text" id="ready-preview-text">جاري التحميل...</div>
+      <div class="preview-score-badge">⭐ <span id="ready-preview-score">—</span> <span data-key="hasanatPoints">حسنة</span></div>
+    </div>
+    <div class="ready-actions">
+      <button class="btn btn-gold btn-full" onclick="startDeed()" style="font-size:16px;padding:16px;" data-key="startDeed">🚀 ابدأ العمل</button>
+      <div class="ready-row">
+        <button class="btn btn-ghost" onclick="shufflePreview()" data-key="another">🔀 عمل آخر</button>
+        <button class="btn btn-ghost" onclick="goTo('screen-data')" data-key="myData">📊 بياناتي</button>
+        <button class="btn btn-ghost" onclick="goTo('screen-achievements')" data-key="awards">🏆 الإنجازات</button>
+      </div>
+    </div>
+    <div class="nav-hint" data-key="swipeHint">▲ اسحب للأعلى ▲</div>
+  </div>
+
+  <!-- SCREEN 2: ACTION -->
+  <div class="screen" id="screen-action">
+    <div class="topbar">
+      <span class="topbar-icon" onclick="goTo('screen-ready')">→</span>
+      <span class="topbar-title" data-key="yourDeed">🌟 عملك الخيري</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🇸🇦 EN</div>
+    </div>
+    <div style="flex:1;width:100%;overflow-y:auto;">
+      <div class="deed-card fade-in" id="deed-card">
+        <div class="deed-number" id="deed-number">عمل #001</div>
+        <div class="deed-text" id="deed-text">—</div>
+        <div class="deed-score-row">
+          <div class="score-pill">⭐ <span id="deed-score">—</span></div>
+          <div class="score-category" id="deed-category">نقاط الحسنات</div>
+        </div>
+      </div>
+      <div class="motivational-line" id="motivational-line">💫 وفقك الله — استمر!</div>
+      <div class="action-buttons">
+        <button class="btn btn-emerald btn-full" style="font-size:17px;padding:16px;" onclick="markDone()" data-key="done">✅ تم!</button>
+        <div class="action-row">
+          <button class="btn btn-ghost" onclick="getAnotherDeed()" data-key="anotherAction">🔀 عمل آخر</button>
+          <button class="btn btn-ghost" onclick="showMotivational()" data-key="okMotivation">💬 حسناً</button>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-ghost" onclick="goTo('screen-data')" data-key="myDataShort">📊 بياناتي</button>
+          <button class="btn btn-ghost" onclick="goTo('screen-achievements')" data-key="awardsShort">🏆 الإنجازات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: CONGRATS -->
+  <div class="screen" id="screen-congrats">
+    <div class="topbar">
+      <span class="topbar-icon" onclick="goTo('screen-ready')">→</span>
+      <span class="topbar-title" data-key="mashaAllah">ماشاءالله! 🎉</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🇸🇦 EN</div>
+    </div>
+    <div class="particles" id="particles"></div>
+    <div class="congrats-content">
+      <div class="congrats-icon" id="congrats-icon">🎊</div>
+      <div class="congrats-title" data-key="congratsTitle">مبروك!</div>
+      <div class="congrats-subtitle" data-key="congratsSub">ماشاءالله! أتممت عملاً صالحاً.<br>تقبل الله منك.</div>
+      <div class="congrats-deed-name" id="congrats-deed-name">—</div>
+      <div class="congrats-points" id="congrats-points">+0</div>
+      <div class="congrats-points-label" data-key="pointsEarned">نقاط الحسنات المكتسبة</div>
+    </div>
+    <div class="congrats-actions">
+      <button class="btn btn-gold btn-full" style="font-size:16px;padding:16px;" onclick="doAnotherFromCongrats()" data-key="doAnother">✨ عمل آخر</button>
+      <div class="congrats-row">
+        <button class="btn btn-ghost" onclick="goTo('screen-goodjob')" data-key="summary">🎯 ملخص اليوم</button>
+        <button class="btn btn-ghost" onclick="goTo('screen-data')" data-key="myDataBtn">📊 بياناتي</button>
+      </div>
+      <button class="btn btn-ghost btn-full" onclick="goTo('screen-achievements')" data-key="achievementsBtn">🏆 الإنجازات</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: GOOD JOB -->
+  <div class="screen" id="screen-goodjob">
+    <div class="topbar">
+      <span class="topbar-icon" onclick="goTo('screen-ready')">→</span>
+      <span class="topbar-title" data-key="greatWork">عمل رائع! 🌟</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🇸🇦 EN</div>
+    </div>
+    <div class="goodjob-content">
+      <div class="goodjob-icon">🌟</div>
+      <div class="goodjob-title" data-key="goodJobTitle">أحسنت!</div>
+      <div class="goodjob-subtitle" data-key="goodJobSub">أنت تكسب الحسنات وتجعل العالم مكاناً أفضل. استمر!</div>
+    </div>
+    <div class="today-summary" id="today-summary">
+      <h4 data-key="todayProgress">تقدم اليوم</h4>
+      <div class="summary-stat">
+        <span class="summary-stat-label" data-key="deedsCompleted">الأعمال المنجزة</span>
+        <span class="summary-stat-val" id="gj-deeds">0</span>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label" data-key="totalPointsToday">إجمالي النقاط</span>
+        <span class="summary-stat-val" id="gj-points">0 ⭐</span>
+      </div>
+      <div class="summary-stat">
+        <span class="summary-stat-label" data-key="bestDeed">أفضل عمل</span>
+        <span class="summary-stat-val" id="gj-best" style="font-size:12px;max-width:160px;text-align:left;line-height:1.3;">—</span>
+      </div>
+    </div>
+    <div class="goodjob-actions">
+      <button class="btn btn-gold btn-full" style="font-size:16px;padding:16px;" onclick="getAnotherDeedFromGoodJob()" data-key="moreDeeds">➕ المزيد</button>
+      <div class="goodjob-row">
+        <button class="btn btn-ghost" onclick="goTo('screen-data')" data-key="myDataShort2">📊 بياناتي</button>
+        <button class="btn btn-ghost" onclick="goTo('screen-achievements')" data-key="awardsShort2">🏆 الإنجازات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: DATA -->
+  <div class="screen" id="screen-data">
+    <div class="topbar">
+      <span class="topbar-icon" onclick="goBack()">→</span>
+      <span class="topbar-title" data-key="myHasanat">📊 حصيلة حسناتي</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🇸🇦 EN</div>
+    </div>
+    <div class="scroll-content">
+      <div class="pad">
+        <div style="height:12px;"></div>
+        <div class="data-section">
+          <div class="data-section-title" data-key="todayStats">إحصائيات اليوم</div>
+          <div class="today-card">
+            <div class="today-stats-grid">
+              <div class="stat-box"><div class="stat-box-val" id="data-today-deeds">0</div><div class="stat-box-label" data-key="deedsToday">أعمال اليوم</div></div>
+              <div class="stat-box"><div class="stat-box-val" id="data-today-points">0</div><div class="stat-box-label" data-key="pointsToday">نقاط اليوم</div></div>
+              <div class="stat-box"><div class="stat-box-val" id="data-month-deeds">0</div><div class="stat-box-label" data-key="thisMonth">هذا الشهر</div></div>
+              <div class="stat-box"><div class="stat-box-val" id="data-total-points">0</div><div class="stat-box-label" data-key="totalPointsAll">إجمالي النقاط</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title" data-key="todayLog">سجل اليوم</div>
+          <div class="deed-log" id="today-log">
+            <div class="empty-state"><div class="empty-state-icon">📿</div><span data-key="noDeedsYet">لا توجد أعمال مسجلة اليوم بعد.<br>ابدأ أول عمل لك!</span></div>
+          </div>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title" data-key="monthlySummary">ملخص شهري</div>
+          <table class="monthly-table"><thead><tr><th data-key="month">الشهر</th><th data-key="deedsCount">الأعمال</th><th data-key="pointsCount">النقاط</th></tr></thead><tbody id="monthly-table-body"><tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:20px;" data-key="noDataYet">لا توجد بيانات بعد</td></tr></tbody></table>
+        </div>
+        <div class="data-section">
+          <div class="data-section-title" data-key="progress">التقدم</div>
+          <div style="background:var(--bg-card);border-radius:16px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+              <span style="color:var(--text-muted);" data-key="monthlyGoal">الهدف الشهري (10,000 نقطة)</span>
+              <span style="color:var(--gold-light);font-weight:600;" id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="data-actions">
+          <div class="data-row">
+            <button class="btn btn-gold" onclick="getAnotherDeedFromData()" data-key="doDeed">✨ قم بعمل</button>
+            <button class="btn btn-ghost" onclick="goTo('screen-achievements')" data-key="awardsBtn">🏆 الإنجازات</button>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="confirmClearData()" data-key="clearAll">🗑️ حذف جميع البيانات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 6: ACHIEVEMENTS -->
+  <div class="screen" id="screen-achievements">
+    <div class="topbar">
+      <span class="topbar-icon" onclick="goBack()">→</span>
+      <span class="topbar-title" data-key="achievementsTitle">🏆 الإنجازات</span>
+      <div class="lang-toggle" onclick="toggleLanguage()">🇸🇦 EN</div>
+    </div>
+    <div class="scroll-content">
+      <div class="pad">
+        <div style="height:12px;"></div>
+        <div class="ach-grid" id="ach-grid"></div>
+        <div style="height:20px;"></div>
+        <div class="ach-actions">
+          <button class="btn btn-gold" onclick="getAnotherDeedFromAch()" data-key="doDeedBtn">✨ قم بعمل</button>
+          <button class="btn btn-ghost" onclick="goTo('screen-data')" data-key="myDataShort3">📊 بياناتي</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAR DATA MODAL -->
+  <div class="modal-overlay" id="clear-modal" onclick="closeClearModal(event)">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-title" data-key="clearWarning">⚠️ حذف جميع البيانات؟</div>
+      <div class="modal-subtitle" data-key="clearConfirmMsg">سيؤدي هذا إلى حذف جميع أعمالك ونقاطك المسجلة بشكل دائم. لا يمكن التراجع عن هذا الإجراء.</div>
+      <div class="modal-actions">
+        <button class="btn btn-danger btn-full" onclick="clearAllData()" data-key="yesDelete">نعم، احذف كل شيء</button>
+        <button class="btn btn-ghost btn-full" onclick="document.getElementById('clear-modal').classList.remove('open')" data-key="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DEEDS DATABASE (English & Arabic) =====
+const HASANAT = [
+  {en:"Saving a person's life",ar:"إنقاذ حياة شخص",score:1000},
+  {en:"Donating blood to save someone",ar:"التبرع بالدم لإنقاذ شخص",score:950},
+  {en:"Pulling someone from danger",ar:"إنقاذ شخص من خطر",score:940},
+  {en:"Performing CPR on someone",ar:"إجراء الإنعاش القلبي لشخص",score:930},
+  {en:"Donating an organ",ar:"التبرع بعضو",score:980},
+  {en:"Rescuing a drowning person",ar:"إنقاذ شخص يغرق",score:970},
+  {en:"Calling emergency services",ar:"الاتصال بخدمات الطوارئ",score:900},
+  {en:"Feeding a hungry person",ar:"إطعام شخص جائع",score:850},
+  {en:"Feeding a stray cat",ar:"إطعام قطة ضالة",score:600},
+  {en:"Feeding a stray dog",ar:"إطعام كلب ضال",score:600},
+  {en:"Feeding birds in winter",ar:"إطعام الطيور في الشتاء",score:500},
+  {en:"Giving water to a thirsty animal",ar:"سقي حيوان عطشان",score:580},
+  {en:"Providing iftar for a fasting person",ar:"تقديم إفطار لصائم",score:870},
+  {en:"Cooking food for a sick neighbor",ar:"طبخ طعام لجار مريض",score:780},
+  {en:"Distributing food to the poor",ar:"توزيع الطعام على الفقراء",score:860},
+  {en:"Giving a meal to a traveler",ar:"إعطاء وجبة لمسافر",score:780},
+  {en:"Sharing your lunch with a colleague",ar:"مشاركة غدائك مع زميل",score:550},
+  {en:"Bringing groceries to an elderly person",ar:"إحضار البقالة لشخص مسن",score:720},
+  {en:"Assisting an elderly person",ar:"مساعدة شخص مسن",score:800},
+  {en:"Helping an elderly cross the road",ar:"مساعدة مسن على عبور الطريق",score:750},
+  {en:"Visiting an elderly person alone",ar:"زيارة شخص مسن يعيش بمفرده",score:760},
+  {en:"Carrying bags for an elderly person",ar:"حمل الحقائب لشخص مسن",score:700},
+  {en:"Giving your seat to the elderly",ar:"إعطاء مقعدك لشخص مسن",score:680},
+  {en:"Helping a disabled person",ar:"مساعدة شخص ذي إعاقة",score:800},
+  {en:"Guiding a blind person",ar:"إرشاد شخص كفيف",score:820},
+  {en:"Pushing a wheelchair",ar:"دفع كرسي متحرك",score:790},
+  {en:"Praying Fajr in congregation",ar:"صلاة الفجر جماعة",score:900},
+  {en:"Praying all five daily prayers",ar:"صلاة الصلوات الخمس",score:950},
+  {en:"Praying in the first row at masjid",ar:"الصلاة في الصف الأول في المسجد",score:880},
+  {en:"Performing Qiyam al-Layl",ar:"قيام الليل",score:870},
+  {en:"Praying Duha",ar:"صلاة الضحى",score:800},
+  {en:"Performing Witr prayer",ar:"صلاة الوتر",score:820},
+  {en:"Going to masjid on foot",ar:"الذهاب إلى المسجد مشياً",score:810},
+  {en:"Reciting Quran daily",ar:"تلاوة القرآن يومياً",score:900},
+  {en:"Teaching Quran to a child",ar:"تعليم القرآن لطفل",score:920},
+  {en:"Memorizing a surah",ar:"حفظ سورة",score:880},
+  {en:"Reading Surah Al-Kahf on Friday",ar:"قراءة سورة الكهف يوم الجمعة",score:830},
+  {en:"Giving charity to the poor",ar:"التصدق على الفقراء",score:880},
+  {en:"Smiling at a person",ar:"الابتسام في وجه شخص",score:500},
+  {en:"Removing a harmful object from road",ar:"إزالة شيء ضار من الطريق",score:100},
+  {en:"Saying a kind word",ar:"قول كلمة طيبة",score:550},
+  {en:"Donating clothes to the needy",ar:"التبرع بالملابس للمحتاجين",score:760},
+  {en:"Obeying and respecting parents",ar:"طاعة واحترام الوالدين",score:920},
+  {en:"Kissing your mother's hand",ar:"تقبيل يد أمك",score:870},
+  {en:"Being kind to your spouse",ar:"اللطف مع الزوج/الزوجة",score:820},
+  {en:"Playing with your children",ar:"اللعب مع أطفالك",score:780},
+  {en:"Maintaining family ties",ar:"صلة الرحم",score:880},
+  {en:"Being kind to your neighbor",ar:"الإحسان إلى الجار",score:800},
+  {en:"Planting a tree",ar:"زراعة شجرة",score:820},
+  {en:"Cleaning up litter in public",ar:"تنظيف النفايات في الأماكن العامة",score:680},
+  {en:"Conserving water",ar:"الحفاظ على الماء",score:650},
+  {en:"Seeking Islamic knowledge",ar:"طلب العلم الشرعي",score:900},
+  {en:"Teaching someone to read",ar:"تعليم شخص القراءة",score:880},
+  {en:"Telling the truth",ar:"قول الصدق",score:860},
+  {en:"Returning a lost item",ar:"إعادة شيء مفقود لصاحبه",score:820},
+  {en:"Showing mercy to animals",ar:"الرحمة بالحيوانات",score:800},
+  {en:"Comforting a crying child",ar:"مواساة طفل يبكي",score:800},
+  {en:"Forgiving someone who wronged you",ar:"العفو عمن أساء إليك",score:900},
+  {en:"Greeting with Salam",ar:"إلقاء السلام",score:650},
+  {en:"Visiting a sick person",ar:"عيادة مريض",score:830},
+  {en:"Attending a funeral",ar:"حضور جنازة",score:850},
+  {en:"Reconciling two people",ar:"الإصلاح بين شخصين",score:870},
+  {en:"Controlling your anger",ar:"كظم الغيظ",score:860},
+  {en:"Not backbiting",ar:"ترك الغيبة",score:840},
+  {en:"Making sincere dua for others",ar:"الدعاء الصادق للآخرين",score:820},
+  {en:"Using miswak",ar:"استخدام السواك",score:700},
+  {en:"Making wudu properly",ar:"الوضوء بشكل صحيح",score:820},
+  {en:"Waking up for Fajr despite tiredness",ar:"الاستيقاظ للفجر رغم التعب",score:820},
+  {en:"Attending Friday Jumu'ah prayer",ar:"حضور صلاة الجمعة",score:900},
+  {en:"Not wasting food",ar:"عدم إهدار الطعام",score:700},
+  {en:"Thanking Allah",ar:"شكر الله",score:860},
+  {en:"Making tawbah",ar:"التوبة الصادقة",score:900},
+  {en:"Encouraging good",ar:"الأمر بالمعروف",score:870},
+  {en:"Cleaning the masjid",ar:"تنظيف المسجد",score:800},
+  {en:"Making adhan",ar:"الأذان",score:820},
+  {en:"Giving directions to a lost person",ar:"إعطاء الاتجاهات لشخص تائه",score:650},
+  {en:"Holding the door for someone",ar:"إمساك الباب لشخص",score:380},
+  {en:"Sharing an umbrella in rain",ar:"مشاركة المظلة في المطر",score:580},
+  {en:"Writing off a debt completely",ar:"إلغاء دين بالكامل",score:900},
+  {en:"Removing broken glass from road",ar:"إزالة زجاج مكسور من الطريق",score:200},
+  {en:"Picking up litter without being asked",ar:"التقاط النفايات دون أن يُطلب منك",score:580},
+  {en:"Apologizing sincerely when wrong",ar:"الاعتذار بصدق عند الخطأ",score:800},
+  {en:"Sending a kind message to someone struggling",ar:"إرسال رسالة لطيفة لشخص يعاني",score:700},
+  {en:"Not lying even in jest",ar:"عدم الكذب حتى مازحاً",score:840},
+  {en:"Being gentle with animals",ar:"الرفق بالحيوانات",score:780},
+  {en:"Saying salaam first",ar:"البدء بالسلام أولاً",score:650},
+  {en:"Calling a lonely relative",ar:"الاتصال بقريب وحيد",score:760},
+  {en:"Helping someone carry heavy bags",ar:"مساعدة شخص في حمل حقائب ثقيلة",score:650},
+  {en:"Welcoming a new neighbor",ar:"الترحيب بجار جديد",score:700},
+  {en:"Cooking extra food to share",ar:"طبخ طعام إضافي للمشاركة",score:760},
+];
+
+const ACHIEVEMENTS_EN = [
+  {id:'first',icon:'🌱',name:'First Step',desc:'Complete your very first deed',req:d=>d.length>=1},
+  {id:'three',icon:'🌿',name:'Growing',desc:'Complete 3 deeds in a day',req:d=>todayDeeds().length>=3},
+  {id:'five',icon:'🌳',name:'Dedicated',desc:'Complete 5 deeds total',req:d=>d.length>=5},
+  {id:'ten',icon:'💫',name:'Committed',desc:'Complete 10 deeds total',req:d=>d.length>=10},
+  {id:'twenty',icon:'⭐',name:'Devoted',desc:'Complete 20 deeds total',req:d=>d.length>=20},
+  {id:'fifty',icon:'🌟',name:'Inspired',desc:'Complete 50 deeds total',req:d=>d.length>=50},
+  {id:'pts5k',icon:'💎',name:'Generous Heart',desc:'Earn 5,000 total points',req:d=>totalPoints(d)>=5000},
+  {id:'pts10k',icon:'🏅',name:'Shining Light',desc:'Earn 10,000 total points',req:d=>totalPoints(d)>=10000},
+  {id:'high',icon:'🚀',name:'Overachiever',desc:'Complete a deed worth 900+ points',req:d=>d.some(x=>x.score>=900)},
+];
+
+const ACHIEVEMENTS_AR = [
+  {id:'first',icon:'🌱',name:'الخطوة الأولى',desc:'إتمام أول عمل خيري',req:d=>d.length>=1},
+  {id:'three',icon:'🌿',name:'النمو',desc:'إتمام 3 أعمال في يوم واحد',req:d=>todayDeeds().length>=3},
+  {id:'five',icon:'🌳',name:'المثابرة',desc:'إتمام 5 أعمال إجمالاً',req:d=>d.length>=5},
+  {id:'ten',icon:'💫',name:'الملتزم',desc:'إتمام 10 أعمال إجمالاً',req:d=>d.length>=10},
+  {id:'twenty',icon:'⭐',name:'المتفاني',desc:'إتمام 20 عملاً إجمالاً',req:d=>d.length>=20},
+  {id:'fifty',icon:'🌟',name:'الملهم',desc:'إتمام 50 عملاً إجمالاً',req:d=>d.length>=50},
+  {id:'pts5k',icon:'💎',name:'القلب الكريم',desc:'كسب 5,000 نقطة حسنات إجمالاً',req:d=>totalPoints(d)>=5000},
+  {id:'pts10k',icon:'🏅',name:'النور الساطع',desc:'كسب 10,000 نقطة حسنات إجمالاً',req:d=>totalPoints(d)>=10000},
+  {id:'high',icon:'🚀',name:'المتفوق',desc:'إتمام عمل قيمته 900+ نقطة',req:d=>d.some(x=>x.score>=900)},
+];
+
+let currentLang = 'ar';
+let currentDeed = null;
+let previousScreen = 'screen-ready';
+let records = JSON.parse(localStorage.getItem('hasanat_records') || '[]');
+
+function save() { localStorage.setItem('hasanat_records', JSON.stringify(records)); }
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function todayDeeds() { return records.filter(r => r.date === todayStr()); }
+function totalPoints(arr) { return arr.reduce((a,r)=>a+r.score,0); }
+function monthStr(d) { return d ? d.substring(0,7) : todayStr().substring(0,7); }
+
+function getDeedText(deed) { return currentLang === 'ar' ? deed.ar : deed.en; }
+function getRandom(exclude=[]) {
+  let pool = HASANAT.filter(h => !exclude.includes(getDeedText(h)));
+  if(!pool.length) pool = HASANAT;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function getScoreCategory(s) {
+  if(currentLang === 'ar') {
+    if(s>=900) return 'استثنائي ✨';
+    if(s>=750) return 'مرتفع جداً 🌟';
+    if(s>=600) return 'مرتفع ⭐';
+    return 'كل عمل يحتسب! 🌱';
+  } else {
+    if(s>=900) return 'Exceptional ✨';
+    if(s>=750) return 'Very High 🌟';
+    if(s>=600) return 'High ⭐';
+    return 'Every deed counts! 🌱';
+  }
+}
+
+function buildStars() {
+  const c = document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    const sz = Math.random()*2+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+    c.appendChild(s);
+  }
+}
+
+function goTo(screenId) {
+  const cur = document.querySelector('.screen.active');
+  if(cur) { previousScreen = cur.id; cur.classList.remove('active'); }
+  document.getElementById(screenId).classList.add('active');
+  if(screenId==='screen-data') refreshData();
+  if(screenId==='screen-achievements') refreshAchievements();
+  if(screenId==='screen-goodjob') refreshGoodJob();
+}
+function goBack() { goTo(previousScreen || 'screen-ready'); }
+
+function shufflePreview() {
+  const d = getRandom();
+  document.getElementById('ready-preview-text').textContent = getDeedText(d);
+  document.getElementById('ready-preview-score').textContent = d.score.toLocaleString();
+}
+function startDeed() {
+  const previewText = document.getElementById('ready-preview-text').textContent;
+  const deed = HASANAT.find(h => getDeedText(h) === previewText) || getRandom();
+  showDeed(deed);
+  goTo('screen-action');
+}
+function showDeed(deed) {
+  currentDeed = deed;
+  document.getElementById('deed-number').textContent = currentLang === 'ar' ? `عمل #${String(HASANAT.indexOf(deed)+1).padStart(3,'0')}` : `DEED #${String(HASANAT.indexOf(deed)+1).padStart(3,'0')}`;
+  document.getElementById('deed-text').textContent = getDeedText(deed);
+  document.getElementById('deed-score').textContent = deed.score.toLocaleString();
+  document.getElementById('deed-category').textContent = getScoreCategory(deed.score);
+}
+function getAnotherDeed() {
+  const done = todayDeeds().map(r=>r.deed);
+  const deed = getRandom(done);
+  showDeed(deed);
+  document.getElementById('motivational-line').classList.remove('show');
+}
+function getAnotherDeedFromCongrats() { getAnotherDeed(); goTo('screen-action'); }
+function getAnotherDeedFromGoodJob() { getAnotherDeed(); goTo('screen-action'); }
+function getAnotherDeedFromData() { getAnotherDeed(); goTo('screen-action'); }
+function getAnotherDeedFromAch() { getAnotherDeed(); goTo('screen-action'); }
+function showMotivational() { document.getElementById('motivational-line').classList.add('show'); }
+
+function markDone() {
+  if(!currentDeed) return;
+  const record = {deed: getDeedText(currentDeed), score: currentDeed.score, date: todayStr(), time: new Date().toISOString()};
+  records.push(record);
+  save();
+  document.getElementById('congrats-deed-name').textContent = getDeedText(currentDeed);
+  document.getElementById('congrats-points').textContent = '+' + currentDeed.score.toLocaleString();
+  spawnParticles();
+  checkNewAchievements();
+  goTo('screen-congrats');
+}
+function doAnotherFromCongrats() { getAnotherDeed(); goTo('screen-action'); }
+
+function spawnParticles() {
+  const c = document.getElementById('particles');
+  c.innerHTML = '';
+  const emojis = ['⭐','🌙','✨','💫','🌟','🎊','🎉'];
+  for(let i=0;i<18;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    p.style.cssText=`left:${Math.random()*100}%;--dur:${2+Math.random()*3}s;animation-delay:${Math.random()*2}s`;
+    c.appendChild(p);
+  }
+}
+
+function refreshGoodJob() {
+  const td = todayDeeds();
+  document.getElementById('gj-deeds').textContent = td.length;
+  document.getElementById('gj-points').textContent = totalPoints(td).toLocaleString() + ' ⭐';
+  if(td.length) {
+    const best = td.reduce((a,b)=>a.score>b.score?a:b);
+    document.getElementById('gj-best').textContent = best.deed.length > 40 ? best.deed.substring(0,37)+'...' : best.deed;
+  } else {
+    document.getElementById('gj-best').textContent = '—';
+  }
+}
+
+function refreshData() {
+  const td = todayDeeds();
+  const monthlyRecs = records.filter(r=>r.date.startsWith(monthStr()));
+  document.getElementById('data-today-deeds').textContent = td.length;
+  document.getElementById('data-today-points').textContent = totalPoints(td).toLocaleString();
+  document.getElementById('data-month-deeds').textContent = monthlyRecs.length;
+  document.getElementById('data-total-points').textContent = totalPoints(records).toLocaleString();
+  const logEl = document.getElementById('today-log');
+  if(!td.length) {
+    logEl.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📿</div><span data-key="noDeedsYet">${currentLang === 'ar' ? 'لا توجد أعمال مسجلة اليوم بعد. ابدأ أول عمل لك!' : 'No deeds recorded today yet. Start your first deed!'}</span></div>`;
+  } else {
+    logEl.innerHTML = [...td].reverse().map(r=>`<div class="log-item"><div class="log-item-deed">${r.deed}</div><div class="log-item-meta"><div class="log-item-score">+${r.score.toLocaleString()}</div><div class="log-item-time">${new Date(r.time).toLocaleTimeString(currentLang === 'ar' ? 'ar-EG' : 'en-US',{hour:'2-digit',minute:'2-digit'})}</div></div></div>`).join('');
+  }
+  const months = {};
+  records.forEach(r=>{ const m=r.date.substring(0,7); if(!months[m]) months[m]={deeds:0,points:0}; months[m].deeds++; months[m].points+=r.score; });
+  const tbody = document.getElementById('monthly-table-body');
+  const mkeys = Object.keys(months).sort().reverse();
+  if(!mkeys.length) {
+    tbody.innerHTML=`<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:20px;">${currentLang === 'ar' ? 'لا توجد بيانات بعد' : 'No data yet'}</td></tr>`;
+  } else {
+    tbody.innerHTML = mkeys.map(m=>{ const [y,mo]=m.split('-'); const monthName = currentLang === 'ar' ? new Date(y,mo-1).toLocaleString('ar-EG',{month:'long'}) : new Date(y,mo-1).toLocaleString('en-US',{month:'long'}); return `<tr><td>${monthName} ${y}</td><td>${months[m].deeds}</td><td class="month-points">⭐ ${months[m].points.toLocaleString()}</td></tr>`; }).join('');
+  }
+  const monthPts = totalPoints(monthlyRecs);
+  const pct = Math.min(100, Math.round(monthPts/10000*100));
+  document.getElementById('progress-bar').style.width = pct+'%';
+  document.getElementById('progress-pct').textContent = pct+'%';
+}
+
+function refreshAchievements() {
+  const achievements = currentLang === 'ar' ? ACHIEVEMENTS_AR : ACHIEVEMENTS_EN;
+  const grid = document.getElementById('ach-grid');
+  grid.innerHTML = achievements.map(a=>{
+    const unlocked = a.req(records);
+    return `<div class="badge-item ${unlocked?'unlocked':''}"><div class="badge-icon">${a.icon}</div><div class="badge-info"><div class="badge-name">${a.name}</div><div class="badge-desc">${a.desc}</div></div><div class="badge-status">${unlocked?(currentLang==='ar'?'✅ مكتسب':'✅ Earned'):(currentLang==='ar'?'🔒 مغلق':'🔒 Locked')}</div></div>`;
+  }).join('');
+}
+
+function checkNewAchievements() {
+  const achievements = currentLang === 'ar' ? ACHIEVEMENTS_AR : ACHIEVEMENTS_EN;
+  const prev = JSON.parse(localStorage.getItem('hasanat_prev_ach')||'[]');
+  const now = achievements.filter(a=>a.req(records)).map(a=>a.id);
+  const newOnes = now.filter(id=>!prev.includes(id));
+  if(newOnes.length) {
+    const a = achievements.find(x=>x.id===newOnes[0]);
+    if(a) showToast(`${currentLang==='ar'?'🏆 إنجاز جديد':'🏆 Achievement'}: ${a.name}!`);
+    localStorage.setItem('hasanat_prev_ach', JSON.stringify(now));
+  }
+}
+
+function confirmClearData() { document.getElementById('clear-modal').classList.add('open'); }
+function closeClearModal(e) { if(e.target===document.getElementById('clear-modal')) document.getElementById('clear-modal').classList.remove('open'); }
+function clearAllData() { records = []; save(); localStorage.removeItem('hasanat_prev_ach'); document.getElementById('clear-modal').classList.remove('open'); refreshData(); showToast(currentLang==='ar'?'🗑️ تم حذف جميع البيانات':'🗑️ All data cleared'); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  document.body.className = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = currentLang === 'ar' ? 'ar' : 'en';
+  document.querySelector('.lang-toggle').textContent = currentLang === 'ar' ? '🇸🇦 EN' : '🇺🇸 عربي';
+  updateAllTexts();
+  shufflePreview();
+  if(document.querySelector('#screen-action .screen.active') || currentDeed) showDeed(currentDeed || getRandom());
+  refreshData();
+  refreshAchievements();
+  refreshGoodJob();
+}
+
+function updateAllTexts() {
+  const texts = {
+    subtitle: {ar:"تتبع أعمالك الخيرية يومياً", en:"Daily Good Deeds Tracker"},
+    todaySuggestion: {ar:"✨ اقتراح اليوم", en:"✨ Today's Suggestion"},
+    hasanatPoints: {ar:"حسنة", en:"Hasanat"},
+    startDeed: {ar:"🚀 ابدأ العمل", en:"🚀 Start Deed"},
+    another: {ar:"🔀 عمل آخر", en:"🔀 Another"},
+    myData: {ar:"📊 بياناتي", en:"📊 My Data"},
+    awards: {ar:"🏆 الإنجازات", en:"🏆 Awards"},
+    swipeHint: {ar:"▲ اسحب للأعلى ▲", en:"▲ Swipe up ▲"},
+    yourDeed: {ar:"🌟 عملك الخيري", en:"🌟 Your Deed"},
+    done: {ar:"✅ تم!", en:"✅ Done!"},
+    anotherAction: {ar:"🔀 عمل آخر", en:"🔀 Another"},
+    okMotivation: {ar:"💬 حسناً", en:"💬 OK"},
+    myDataShort: {ar:"📊 بياناتي", en:"📊 My Data"},
+    awardsShort: {ar:"🏆 الإنجازات", en:"🏆 Awards"},
+    mashaAllah: {ar:"ماشاءالله! 🎉", en:"MashaAllah! 🎉"},
+    congratsTitle: {ar:"مبروك!", en:"Congratulations!"},
+    congratsSub: {ar:"ماشاءالله! أتممت عملاً صالحاً. تقبل الله منك.", en:"MashaAllah! You completed a good deed. May Allah accept it from you."},
+    pointsEarned: {ar:"نقاط الحسنات المكتسبة", en:"Hasanat Points Earned"},
+    doAnother: {ar:"✨ عمل آخر", en:"✨ Do Another Deed"},
+    summary: {ar:"🎯 ملخص اليوم", en:"🎯 Summary"},
+    myDataBtn: {ar:"📊 بياناتي", en:"📊 My Data"},
+    achievementsBtn: {ar:"🏆 الإنجازات", en:"🏆 Achievements"},
+    greatWork: {ar:"عمل رائع! 🌟", en:"Great Work! 🌟"},
+    goodJobTitle: {ar:"أحسنت!", en:"Good Job!"},
+    goodJobSub: {ar:"أنت تكسب الحسنات وتجعل العالم مكاناً أفضل. استمر!", en:"You are earning Hasanat and making the world a better place. Keep it up!"},
+    todayProgress: {ar:"تقدم اليوم", en:"Today's Progress"},
+    deedsCompleted: {ar:"الأعمال المنجزة", en:"Deeds Completed"},
+    totalPointsToday: {ar:"إجمالي النقاط", en:"Total Points"},
+    bestDeed: {ar:"أفضل عمل", en:"Best Deed"},
+    moreDeeds: {ar:"➕ المزيد", en:"➕ More Deeds"},
+    myDataShort2: {ar:"📊 بياناتي", en:"📊 My Data"},
+    awardsShort2: {ar:"🏆 الإنجازات", en:"🏆 Awards"},
+    myHasanat: {ar:"📊 حصيلة حسناتي", en:"📊 My Hasanat"},
+    todayStats: {ar:"إحصائيات اليوم", en:"Today's Stats"},
+    deedsToday: {ar:"أعمال اليوم", en:"Deeds Today"},
+    pointsToday: {ar:"نقاط اليوم", en:"Points Today"},
+    thisMonth: {ar:"هذا الشهر", en:"This Month"},
+    totalPointsAll: {ar:"إجمالي النقاط", en:"Total Points"},
+    todayLog: {ar:"سجل اليوم", en:"Today's Log"},
+    monthlySummary: {ar:"ملخص شهري", en:"Monthly Summary"},
+    month: {ar:"الشهر", en:"Month"},
+    deedsCount: {ar:"الأعمال", en:"Deeds"},
+    pointsCount: {ar:"النقاط", en:"Points"},
+    progress: {ar:"التقدم", en:"Progress"},
+    monthlyGoal: {ar:"الهدف الشهري (10,000 نقطة)", en:"Monthly Goal (10,000 pts)"},
+    doDeed: {ar:"✨ قم بعمل", en:"✨ Do a Deed"},
+    awardsBtn: {ar:"🏆 الإنجازات", en:"🏆 Awards"},
+    clearAll: {ar:"🗑️ حذف جميع البيانات", en:"🗑️ Clear All Data"},
+    achievementsTitle: {ar:"🏆 الإنجازات", en:"🏆 Achievements"},
+    noDeedsYet: {ar:"لا توجد أعمال مسجلة اليوم بعد. ابدأ أول عمل لك!", en:"No deeds recorded today yet. Start your first deed!"},
+    noDataYet: {ar:"لا توجد بيانات بعد", en:"No data yet"},
+    clearWarning: {ar:"⚠️ حذف جميع البيانات؟", en:"⚠️ Clear All Data?"},
+    clearConfirmMsg: {ar:"سيؤدي هذا إلى حذف جميع أعمالك ونقاطك المسجلة بشكل دائم. لا يمكن التراجع عن هذا الإجراء.", en:"This will permanently delete all your recorded deeds and points. This cannot be undone."},
+    yesDelete: {ar:"نعم، احذف كل شيء", en:"Yes, Delete Everything"},
+    cancel: {ar:"إلغاء", en:"Cancel"},
+    doDeedBtn: {ar:"✨ قم بعمل", en:"✨ Do a Deed"},
+    myDataShort3: {ar:"📊 بياناتي", en:"📊 My Data"},
+  };
+  for(const [key, val] of Object.entries(texts)) {
+    document.querySelectorAll(`[data-key="${key}"]`).forEach(el => { if(el) el.textContent = val[currentLang]; });
+  }
+  document.querySelectorAll('.topbar-title, .app-subtitle, .preview-label, .score-category, .deed-number').forEach(el => {});
+}
+
+buildStars();
+shufflePreview();
+</script>
+</body>
+</html>
